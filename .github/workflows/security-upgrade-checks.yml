@@ -1,0 +1,43 @@
+name: Security upgrade checks
+on:
+  push:
+    branches: [security/nextjs-dependency-upgrade]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GUEST_POSTS_API_ENABLED: 'false'
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-for-build-only
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify proposed versions
+        run: |
+          npm view next@16.4.6 version engines peerDependencies
+          npm view eslint-config-next@16.4.6 version peerDependencies
+      - name: Resolve security updates
+        run: |
+          npm install --save-exact --ignore-scripts next@16.4.6
+          npm install --save-dev --save-exact --ignore-scripts eslint-config-next@16.4.6
+          npm audit fix --ignore-scripts || echo "Remaining audit findings will be checked below"
+      - name: Export manifests
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: security-upgrade-manifests
+          path: |
+            package.json
+            package-lock.json
+          retention-days: 3
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npx --no-install tsc --noEmit
+        if: success() || failure()
+      - run: npm run lint
+        if: success() || failure()
+      - run: npm run build
+        if: success() || failure()
