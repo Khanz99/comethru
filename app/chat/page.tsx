@@ -68,11 +68,11 @@ function ChatPageInner() {
   const [listError, setListError] = useState<string | null>(null);
 
   const [messages, setMessages] = useState<Message[]>([]);
+  const [loadedChatId, setLoadedChatId] = useState<string | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
-  const [otherLastReadAt, setOtherLastReadAt] = useState<string | null>(null);
   const [otherTyping, setOtherTyping] = useState(false);
   const [typingTimeout, setTypingTimeout] = useState<NodeJS.Timeout | null>(null);
 
@@ -194,11 +194,12 @@ function ChatPageInner() {
   }, []);
 
   useEffect(() => {
+    let active = true;
     async function loadDetail(selectedChatId: string, userId: string) {
+      setLoadedChatId(null);
       setDetailError(null);
       setDetailLoading(true);
       setMessages([]);
-      setOtherLastReadAt(null);
       setOtherTyping(false);
 
       const { data, error } = await supabase
@@ -207,7 +208,9 @@ function ChatPageInner() {
         .eq('chat_id', selectedChatId)
         .order('created_at', { ascending: true });
 
+      if (!active) return;
       if (error) {
+        setLoadedChatId(selectedChatId);
         setDetailError(error.message);
         setDetailLoading(false);
         return;
@@ -221,6 +224,8 @@ function ChatPageInner() {
         last_read_at: new Date().toISOString(),
       });
 
+      if (!active) return;
+      setLoadedChatId(selectedChatId);
       setDetailLoading(false);
     }
 
@@ -228,11 +233,7 @@ if (!chatId || !currentUserId) return;
 
 const selectedChat = chats.find((chat) => chat.id === chatId);
 
-if (!selectedChat) {
-  setDetailError('Chat not found or you do not have access.');
-  setDetailLoading(false);
-  return;
-}
+if (!selectedChat) return;
 
 loadDetail(chatId, currentUserId);
 
@@ -247,6 +248,7 @@ loadDetail(chatId, currentUserId);
           filter: `chat_id=eq.${chatId}`,
         },
         async (payload) => {
+          if (!active) return;
           const newMsg = payload.new as Message;
           setMessages((prev) => [...prev, newMsg]);
 
@@ -264,13 +266,14 @@ loadDetail(chatId, currentUserId);
     const typingChannel = supabase.channel(`typing:${chatId}`);
     typingChannel
       .on('broadcast', { event: 'typing' }, ({ payload }: { payload: { userId: string; isTyping: boolean } }) => {
-        if (payload.userId !== currentUserId) setOtherTyping(payload.isTyping);
+        if (active && payload.userId !== currentUserId) setOtherTyping(payload.isTyping);
       })
       .subscribe();
 
     typingChannelRef.current = typingChannel;
 
     return () => {
+      active = false;
       if (chatChannelRef.current) supabase.removeChannel(chatChannelRef.current);
       if (typingChannelRef.current) supabase.removeChannel(typingChannelRef.current);
       chatChannelRef.current = null;
@@ -284,7 +287,7 @@ loadDetail(chatId, currentUserId);
 
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
-    if (!chatId || !input.trim()) return;
+    if (!chatId || !input.trim() || loadedChatId !== chatId || !chats.some((chat) => chat.id === chatId)) return;
 
     setDetailError(null);
     setSending(true);
@@ -431,7 +434,11 @@ loadDetail(chatId, currentUserId);
       );
     }
 
-    if (detailLoading) {
+    if (!listLoading && (!currentUserId || !chats.some((chat) => chat.id === chatId))) {
+      return <div className="flex-1 p-4 text-sm text-red-700">Chat not found or you do not have access.</div>;
+    }
+
+    if (listLoading || detailLoading || loadedChatId !== chatId) {
       return (
         <div className="flex-1 flex items-center justify-center text-sm text-neutral-700">
           Loading chat...
