@@ -19,15 +19,14 @@ export function NotificationCountProvider({
 }) {
   const [unreadCount, setUnreadCount] = useState(0);
 
-  async function refreshUnreadCount() {
+  async function fetchUnreadCount() {
     const {
       data: { user },
       error: userError,
     } = await supabase.auth.getUser();
 
     if (userError || !user) {
-      setUnreadCount(0);
-      return;
+      return 0;
     }
 
     const { count, error } = await supabase
@@ -37,11 +36,14 @@ export function NotificationCountProvider({
       .eq('read', false);
 
     if (error) {
-      setUnreadCount(0);
-      return;
+      return 0;
     }
 
-    setUnreadCount(count ?? 0);
+    return count ?? 0;
+  }
+
+  async function refreshUnreadCount() {
+    setUnreadCount(await fetchUnreadCount());
   }
 
   function decrementUnreadCount() {
@@ -49,7 +51,11 @@ export function NotificationCountProvider({
   }
 
   useEffect(() => {
-    refreshUnreadCount();
+    let active = true;
+    fetchUnreadCount().then((count) => {
+      if (active) setUnreadCount(count);
+    });
+    return () => { active = false; };
   }, []);
 
   return (
