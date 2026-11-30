@@ -44,7 +44,6 @@ const previewCards = [
 
 export default function Home() {
   const router = useRouter();
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
@@ -58,7 +57,6 @@ export default function Home() {
         return;
       }
 
-      setIsLoggedIn(false);
       setChecked(true);
     }
 
