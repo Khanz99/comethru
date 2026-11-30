@@ -5,9 +5,41 @@ on:
 permissions:
   contents: read
 jobs:
+  persist:
+    if: github.ref == 'refs/heads/security/nextjs-dependency-upgrade'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      commit: ${{ steps.persist.outputs.commit }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Retrieve validated artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 46475779656 --repo "$GITHUB_REPOSITORY" --name security-upgrade-manifests --dir "$RUNNER_TEMP/manifests"
+          cp "$RUNNER_TEMP/manifests/package.json" "$RUNNER_TEMP/manifests/package-lock.json" .
+          node -e 'const p=require("./package.json"),l=require("./package-lock.json"); if(p.dependencies.next!=="16.4.6" || l.packages["node_modules/next"].version!=="16.4.6") process.exit(1)'
+      - name: Commit only dependency manifests
+        id: persist
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- package.json package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Persist validated security dependency manifests"
+            git push origin HEAD:refs/heads/security/nextjs-dependency-upgrade
+          fi
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
   validate:
+    needs: persist
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
     env:
       GUEST_POSTS_API_ENABLED: 'false'
       NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
@@ -15,29 +47,10 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: ${{ needs.persist.outputs.commit }}
           persist-credentials: false
-      - name: Verify proposed versions
-        run: |
-          npm view next@16.4.6 version engines peerDependencies
-          npm view eslint-config-next@16.4.6 version peerDependencies
-      - name: Resolve security updates
-        run: |
-          npm install --save-exact --ignore-scripts next@16.4.6
-          npm install --save-dev --save-exact --ignore-scripts eslint-config-next@16.4.6
-          npm audit fix --ignore-scripts || echo "Remaining audit findings will be checked below"
-      - name: Export manifests
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: security-upgrade-manifests
-          path: |
-            package.json
-            package-lock.json
-          retention-days: 3
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
       - run: npx --no-install tsc --noEmit
-        if: success() || failure()
       - run: npm run lint
-        if: success() || failure()
       - run: npm run build
-        if: success() || failure()
