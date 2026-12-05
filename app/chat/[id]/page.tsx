@@ -12,12 +12,12 @@ type Message = {
 };
 
 const floatStyles = [
-  'sm:rotate-[-2deg]',
-  'sm:rotate-[2deg]',
-  'sm:rotate-[-1deg]',
-  'sm:rotate-[1deg]',
-  'sm:rotate-[-2deg]',
-  'sm:rotate-[2deg]',
+  'md:rotate-[-2deg]',
+  'md:rotate-[2deg]',
+  'md:rotate-[-1deg]',
+  'md:rotate-[1deg]',
+  'md:rotate-[-2deg]',
+  'md:rotate-[2deg]',
 ];
 
 export default function ChatDetailPage() {
@@ -248,7 +248,7 @@ export default function ChatDetailPage() {
 
   if (loading) {
     return (
-      <main className="flex h-[calc(100svh-57px)] w-full max-w-full flex-col overflow-hidden bg-[#b8afa2] p-4 text-neutral-900">
+      <main className="flex h-[calc(100dvh-57px)] w-full max-w-full flex-col overflow-hidden bg-[#b8afa2] p-4 text-neutral-900">
         <p className="text-sm text-white">Loading...</p>
       </main>
     );
@@ -256,14 +256,14 @@ export default function ChatDetailPage() {
 
   if (error) {
     return (
-      <main className="flex h-[calc(100svh-57px)] w-full max-w-full flex-col overflow-hidden bg-[#b8afa2] p-4 text-neutral-900">
+      <main className="flex h-[calc(100dvh-57px)] w-full max-w-full flex-col overflow-hidden bg-[#b8afa2] p-4 text-neutral-900">
         <p className="text-sm text-red-700">{error}</p>
       </main>
     );
   }
 
   return (
-    <main className="flex h-[calc(100svh-57px)] w-full max-w-full flex-col overflow-hidden bg-[#b8afa2] text-neutral-900">
+    <main className="flex h-[calc(100dvh-57px)] w-full max-w-full flex-col overflow-hidden bg-[#b8afa2] text-neutral-900">
       <header className="flex shrink-0 items-center gap-3 bg-[#b8afa2]/90 px-3 py-3 backdrop-blur sm:px-4">
         <button
           type="button"
@@ -281,7 +281,7 @@ export default function ChatDetailPage() {
         </div>
       </header>
 
-      <section className="min-h-0 flex-1 touch-pan-y overflow-x-hidden overflow-y-auto overscroll-contain px-3 py-4 sm:px-4 sm:py-6">
+      <section className="min-h-0 min-w-0 flex-1 touch-pan-y overflow-x-hidden overflow-y-auto overscroll-contain px-3 py-4 sm:px-4 sm:py-6">
         <div className="mx-auto flex w-full max-w-xl flex-col gap-4 overflow-x-hidden sm:gap-5">
           {messages.length === 0 && (
             <p className="mt-10 text-center text-sm text-neutral-700">
