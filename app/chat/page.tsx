@@ -38,12 +38,12 @@ type Message = {
 };
 
 const floatStyles = [
-  'rotate-[-4deg] translate-x-2',
-  'rotate-[3deg] -translate-x-3',
-  'rotate-[-2deg] translate-x-8',
-  'rotate-[4deg] -translate-x-8',
-  'rotate-[-3deg] translate-x-4',
-  'rotate-[2deg] -translate-x-2',
+  'md:rotate-[-2deg]',
+  'md:rotate-[2deg]',
+  'md:rotate-[-1deg]',
+  'md:rotate-[1deg]',
+  'md:rotate-[-2deg]',
+  'md:rotate-[2deg]',
 ];
 
 export default function ChatPage() {
@@ -455,8 +455,8 @@ loadDetail(chatId, currentUserId);
     }
 
     return (
-      <div className="flex-1 flex flex-col bg-[#b8afa2] text-neutral-900">
-        <header className="flex items-center gap-3 px-5 py-4">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#b8afa2] text-neutral-900">
+        <header className="flex shrink-0 items-center gap-3 px-3 py-4 md:px-5">
           <button
             type="button"
             onClick={() => router.push('/chat')}
@@ -473,8 +473,8 @@ loadDetail(chatId, currentUserId);
           </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto px-5 py-6">
-          <div className="mx-auto flex max-w-xl flex-col gap-5">
+        <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-3 py-4 md:px-5 md:py-6">
+          <div className="mx-auto flex w-full min-w-0 max-w-xl flex-col gap-5">
             {messages.length === 0 && (
               <p className="mt-10 text-center text-sm text-neutral-700">
                 No messages yet. Say hi 👋
@@ -491,7 +491,7 @@ loadDetail(chatId, currentUserId);
               return (
                 <div
                   key={m.id}
-                  className={`flex items-end gap-2 ${
+                  className={`flex w-full min-w-0 items-end gap-2 ${
                     isMe ? 'justify-end' : 'justify-start'
                   } ${floatStyles[index % floatStyles.length]}`}
                 >
@@ -500,7 +500,7 @@ loadDetail(chatId, currentUserId);
                   )}
 
                   <div
-                    className={`max-w-[75%] rounded-2xl bg-white px-4 py-3 shadow-lg ${
+                    className={`min-w-0 max-w-[75%] rounded-2xl bg-white px-4 py-3 shadow-lg ${
                       isMe ? 'rounded-br-md' : 'rounded-bl-md'
                     }`}
                   >
@@ -533,10 +533,10 @@ loadDetail(chatId, currentUserId);
           </div>
         </div>
 
-        <form onSubmit={handleSend} className="px-5 py-4">
+        <form onSubmit={handleSend} className="shrink-0 px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-5">
           <div className="mx-auto flex max-w-xl items-center gap-2 rounded-full bg-white/80 p-2 shadow-lg">
             <input
-              className="flex-1 bg-transparent px-3 py-2 text-sm font-medium text-neutral-900 placeholder:text-neutral-500 focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm font-medium text-neutral-900 placeholder:text-neutral-500 focus:outline-none"
               placeholder="Type something..."
               value={input}
               onChange={(e) => {
@@ -548,7 +548,7 @@ loadDetail(chatId, currentUserId);
             <button
               type="submit"
               disabled={sending || !input.trim()}
-              className="rounded-full bg-black px-4 py-2 text-xs font-bold text-white disabled:opacity-40"
+              className="shrink-0 rounded-full bg-black px-4 py-2 text-xs font-bold text-white disabled:opacity-40"
             >
               {sending ? 'Sending...' : 'Send'}
             </button>
@@ -575,7 +575,7 @@ loadDetail(chatId, currentUserId);
       </div>
 
       {chatId && (
-        <div className="fixed inset-0 z-30 bg-[#b8afa2] md:hidden">
+        <div className="fixed inset-0 z-40 flex h-dvh w-full flex-col overflow-hidden bg-[#b8afa2] md:hidden">
           {detailContent}
         </div>
       )}
